@@ -1,0 +1,31 @@
+[project]
+name = "intro-to-mcp"
+version = "0.1.0"
+description = "Claude Academy — Introduction to Model Context Protocol: notes + a working MCP server, client and CLI chat."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "mcp[cli]<2",          # v2 renamed FastMCP -> MCPServer
+    "anthropic>=0.40",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+doc-mcp-chat = "doc_mcp.chat:main_sync"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
