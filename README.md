@@ -6,7 +6,7 @@
 
 **My notes + a working MCP server, client, and Claude-powered CLI — built while completing the [Claude Academy](https://academy.claude.com) course.**
 
-[![CI](https://github.com/DharmiSapariya/intro-to-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DharmiSapariya/intro-to-mcp/actions)
+[![CI](https://github.com/DharmiSapariya/claude-academy-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DharmiSapariya/claude-academy-mcp/actions)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![MCP SDK](https://img.shields.io/badge/mcp-%3C2-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -52,8 +52,8 @@ flowchart LR
 ## 🚀 Quickstart
 
 ```bash
-git clone https://github.com/DharmiSapariya/intro-to-mcp.git
-cd intro-to-mcp
+git clone https://github.com/DharmiSapariya/claude-academy-mcp.git
+cd claude-academy-mcp
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
@@ -103,7 +103,7 @@ you › /format plan.md                        # server-authored prompt
 ## 🗺 Project layout
 
 ```text
-intro-to-mcp/
+claude-academy-mcp/
 ├── notes/                 # lesson-by-lesson notes
 ├── docs/                  # cheat sheet + architecture
 ├── src/doc_mcp/
