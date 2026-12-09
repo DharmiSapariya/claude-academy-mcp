@@ -141,7 +141,8 @@ async def main() -> None:
                 continue
 
             if line.startswith("/"):  # user-controlled: MCP prompt
-                name, *args = line[1:].split()
+                parts = line[1:].split()
+                name, *args = parts or [""]
                 if name not in prompts or not args:
                     print(f"usage: /<{'|'.join(sorted(prompts))}> <doc_id>")
                     continue

@@ -16,3 +16,9 @@ Needs **Node.js 22.19+**. Prints a local URL (`http://127.0.0.1:6274…`).
 4. Chain calls — **state persists** between calls (edit → read to confirm)
 
 Use it to iterate fast, hit edge cases (missing doc id!), and debug live.
+
+## At the workbench
+
+Try the missing-document request from exchange 7, then read plan.md in the same session. A tool failure produces an error result and the connection stays usable.
+
+[Open the session replay](../index.html)

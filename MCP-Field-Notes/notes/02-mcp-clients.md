@@ -39,3 +39,9 @@ sequenceDiagram
 ```
 
 → Code: [`src/doc_mcp/client.py`](../src/doc_mcp/client.py)
+
+## At the workbench
+
+Compare exchanges 1 and 2. Discovery takes empty parameters. Execution needs both a tool name and a dictionary of arguments. The same open stdio connection handles both.
+
+[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=itmW3KvJfVw)

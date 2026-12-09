@@ -13,7 +13,7 @@ async def get_prompt(self, prompt_name, args: dict[str, str]):
 `args` → keyword args of the server's prompt function. E.g. `{"doc_id": "plan.md"}` fills `doc_id`.
 
 ## In the CLI
-Type `/` → commands appear → highlight `format` → press **Space** (not Enter) to list docs → pick one → Enter. *(Enter before choosing a doc crashes the sample app.)*
+Enter `/format plan.md`. The CLI looks up the named prompt, supplies the document ID, and appends the returned messages to the conversation.
 
 Claude receives the instructions + doc id, then uses **tools** to fetch and edit the doc.
 
@@ -23,3 +23,9 @@ Claude receives the instructions + doc id, then uses **tools** to fetch and edit
 | **Tool** | the **model** | `edit_document` |
 | **Resource** | the **app** | `@plan.md` injection |
 | **Prompt** | the **user** | `/format plan.md` |
+
+## At the workbench
+
+In free play, call prompts/get twice with different doc_id values. Compare the document_id block in each message. The template stays on the server while each invocation supplies its own argument.
+
+[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=xGGOoDNMVwo)
