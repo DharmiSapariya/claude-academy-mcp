@@ -14,12 +14,6 @@ async def read_resource(self, uri: str):
 - **MIME type decides parsing:** JSON → parsed object, else raw text.
 
 ## What the CLI does with it
-Enter `What is in @plan.md?`. The CLI reads the resource and includes its contents in the message it sends to Claude.
+Type `@` → autocomplete of docs → pick one → contents land **in the prompt** → Claude answers immediately, no extra tool call.
 
 > Resources = **app-controlled** context. Tools = **model-controlled** actions.
-
-## At the workbench
-
-Inspect the shelf reply. The MCP response contains a text field holding JSON. The application decodes that field once, then uses the resulting list to recognize document mentions.
-
-[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=Xm3ipTtm6KI)

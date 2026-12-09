@@ -25,9 +25,3 @@ def read_document(doc_id: str = Field(description="Id of the document to read"))
 - Starter project is a CLI chatbot with both a client and a server (normally you'd build *one* or the other).
 
 → Code: [`src/doc_mcp/server.py`](../src/doc_mcp/server.py) — `read_doc_contents` + `edit_document` over an in-memory dict.
-
-## At the workbench
-
-Inspect the editor schema in exchange 1. All three argument names appear under required. Now compare the schema with the dictionary the client sends in exchange 3.
-
-[Open the session replay](../index.html)
