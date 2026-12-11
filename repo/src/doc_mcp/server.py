@@ -6,6 +6,7 @@ Exposes all three MCP primitives over a toy in-memory document store:
 * **Resources** (app-controlled)    -> ``docs://documents``, ``docs://documents/{doc_id}``
 * **Prompts**   (user-controlled)   -> ``format``
 
+Over HTTP:           python -m doc_mcp.server --http --port 8000
 Run the inspector:   mcp dev src/doc_mcp/server.py
 Or without uv:       npx @modelcontextprotocol/inspector mcp run src/doc_mcp/server.py
 
@@ -14,6 +15,7 @@ NOTE: pinned to ``mcp[cli]<2``. Version 2 renamed ``FastMCP`` to ``MCPServer``.
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.prompts import base
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 mcp = FastMCP("DocumentMCP", log_level="ERROR")
@@ -40,6 +42,7 @@ def _require(doc_id: str) -> None:
 @mcp.tool(
     name="read_doc_contents",
     description="Read the contents of a document and return it as a string.",
+    annotations=ToolAnnotations(readOnlyHint=True),
 )
 def read_document(
     doc_id: str = Field(description="Id of the document to read"),
@@ -51,6 +54,7 @@ def read_document(
 @mcp.tool(
     name="edit_document",
     description="Edit a document by replacing a string in the documents content with a new string.",
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False),
 )
 def edit_document(
     doc_id: str = Field(description="Id of the document that will be edited"),
@@ -60,6 +64,10 @@ def edit_document(
     new_str: str = Field(description="The new text to insert in place of the old text."),
 ) -> str:
     _require(doc_id)
+    # The course version silently did nothing when old_str was wrong, so Claude
+    # would announce a successful edit that never happened. Fail loudly instead.
+    if old_str not in docs[doc_id]:
+        raise ValueError(f"old_str not found in {doc_id}; nothing was changed")
     docs[doc_id] = docs[doc_id].replace(old_str, new_str)
     return docs[doc_id]
 
@@ -104,5 +112,21 @@ Use the 'edit_document' tool to edit the document. After the document has been e
     return [base.UserMessage(prompt)]
 
 
+def main(argv: list[str] | None = None) -> None:
+    """stdio by default; ``--http`` serves the same server over streamable HTTP."""
+    import argparse
+
+    ap = argparse.ArgumentParser(description="DocumentMCP server")
+    ap.add_argument("--http", action="store_true", help="serve over streamable HTTP, not stdio")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8000)
+    args = ap.parse_args(argv)
+    if args.http:
+        mcp.settings.host, mcp.settings.port = args.host, args.port
+        mcp.run(transport="streamable-http")  # endpoint: http://HOST:PORT/mcp
+    else:
+        mcp.run(transport="stdio")
+
+
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    main()

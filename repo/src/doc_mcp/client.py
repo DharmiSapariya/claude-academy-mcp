@@ -14,18 +14,31 @@ from typing import Any
 
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
+try:  # newer SDKs renamed the helper
+    from mcp.client.streamable_http import streamable_http_client as streamablehttp_client
+except ImportError:  # pragma: no cover
+    from mcp.client.streamable_http import streamablehttp_client
 from pydantic import AnyUrl
 
 
 class MCPClient:
     def __init__(
         self,
-        command: str,
-        args: list[str],
+        command: str | None = None,
+        args: list[str] | None = None,
         env: dict[str, str] | None = None,
+        url: str | None = None,
     ) -> None:
+        """Give ``command``/``args`` for a stdio server or ``url`` for streamable HTTP.
+
+        The session on top is identical either way; that is the whole point of
+        a transport-agnostic protocol (Lesson 2).
+        """
+        if (command is None) == (url is None):
+            raise ValueError("pass exactly one of command= or url=")
+        self._url = url
         self._command = command
-        self._args = args
+        self._args = args or []
         self._env = env
         self._exit_stack = AsyncExitStack()
         self._session: ClientSession | None = None
@@ -39,10 +52,15 @@ class MCPClient:
         return self._session
 
     async def connect(self) -> None:
-        params = StdioServerParameters(
-            command=self._command, args=self._args, env=self._env
-        )
-        read, write = await self._exit_stack.enter_async_context(stdio_client(params))
+        if self._url:
+            read, write, _ = await self._exit_stack.enter_async_context(
+                streamablehttp_client(self._url)
+            )
+        else:
+            params = StdioServerParameters(
+                command=self._command, args=self._args, env=self._env
+            )
+            read, write = await self._exit_stack.enter_async_context(stdio_client(params))
         self._session = await self._exit_stack.enter_async_context(
             ClientSession(read, write)
         )
@@ -95,7 +113,9 @@ class MCPClient:
 
 
 async def _demo() -> None:
-    async with MCPClient(command="uv", args=["run", "src/doc_mcp/server.py"]) as client:
+    import sys
+
+    async with MCPClient(command=sys.executable, args=["-m", "doc_mcp.server"]) as client:
         print(await client.list_tools())
 
 

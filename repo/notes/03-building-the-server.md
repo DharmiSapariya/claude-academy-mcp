@@ -25,3 +25,11 @@ def read_document(doc_id: str = Field(description="Id of the document to read"))
 - Starter project is a CLI chatbot with both a client and a server (normally you'd build *one* or the other).
 
 → Code: [`src/doc_mcp/server.py`](../src/doc_mcp/server.py) — `read_doc_contents` + `edit_document` over an in-memory dict.
+
+## At the workbench
+
+Inspect the editor schema in exchange 1. All three argument names appear under required. Now compare the schema with the dictionary the client sends in exchange 3.
+
+[Open the session replay](../index.html)
+
+**A bug I found:** the course version of `edit_document` returned success even when `old_str` wasn't in the document, so nothing changed and Claude would still say it had edited the file. It now raises, which surfaces as `isError`, and Claude can retry. Tool annotations (`readOnlyHint`, `destructiveHint`) were added too.

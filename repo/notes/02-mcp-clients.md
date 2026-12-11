@@ -39,3 +39,11 @@ sequenceDiagram
 ```
 
 → Code: [`src/doc_mcp/client.py`](../src/doc_mcp/client.py)
+
+## At the workbench
+
+Transport is a constructor argument here: `MCPClient(command=..., args=...)` for stdio, `MCPClient(url="http://127.0.0.1:8000/mcp")` for HTTP. Everything above the session is unchanged (`tests/test_http_transport.py`). To see what the SDK hides, run `python examples/wire_trace.py`.
+
+Compare exchanges 1 and 2. Discovery takes empty parameters. Execution needs both a tool name and a dictionary of arguments. The same open stdio connection handles both.
+
+[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=itmW3KvJfVw)

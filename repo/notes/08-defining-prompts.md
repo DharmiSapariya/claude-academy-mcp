@@ -16,3 +16,9 @@ Return a **list of messages** (user + assistant) → arbitrarily rich conversati
 **Consistency · Expertise · Reusability · Maintenance** (fix once, every client improves).
 
 Test in the Inspector: it shows the exact interpolated messages that would go to Claude.
+
+## At the workbench
+
+Read the full format reply. The message supplies a document ID and asks the recipient to edit it. It contains neither the current plan text nor a newly formatted version.
+
+[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=V-pwpqhw0QU)

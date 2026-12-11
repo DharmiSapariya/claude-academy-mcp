@@ -141,7 +141,8 @@ async def main() -> None:
                 continue
 
             if line.startswith("/"):  # user-controlled: MCP prompt
-                name, *args = line[1:].split()
+                parts = line[1:].split()
+                name, *args = parts or [""]
                 if name not in prompts or not args:
                     print(f"usage: /<{'|'.join(sorted(prompts))}> <doc_id>")
                     continue
@@ -155,9 +156,9 @@ async def main() -> None:
             print("claude ›", await run_turn(llm, model, client, messages), "\n")
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
-
-
 def main_sync() -> None:
     asyncio.run(main())
+
+
+if __name__ == "__main__":
+    main_sync()

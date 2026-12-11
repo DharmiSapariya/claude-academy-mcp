@@ -65,3 +65,19 @@ async def test_prompt_is_listed_and_interpolated(client):
     messages = await client.get_prompt("format", {"doc_id": "plan.md"})
     assert messages[0].role == "user"
     assert "<document_id>\nplan.md\n</document_id>" in messages[0].content.text
+
+
+@with_client
+async def test_edit_with_wrong_old_str_fails_instead_of_silently_succeeding(client):
+    result = await client.call_tool(
+        "edit_document", {"doc_id": "plan.md", "old_str": "not in there", "new_str": "x"}
+    )
+    assert result.isError
+    assert "nothing was changed" in result.content[0].text
+
+
+@with_client
+async def test_tool_annotations_tell_clients_which_tool_is_safe(client):
+    tools = {t.name: t for t in await client.list_tools()}
+    assert tools["read_doc_contents"].annotations.readOnlyHint is True
+    assert tools["edit_document"].annotations.destructiveHint is True

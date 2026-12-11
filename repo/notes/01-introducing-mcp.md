@@ -24,3 +24,9 @@ flowchart LR
 
 ## Takeaway
 MCP trades "maintain N integrations" for "connect to servers someone else maintains."
+
+## At the workbench
+
+Trace the first exchange in the replay. The server supplies both tool schemas. The lab can discover them before anyone has submitted a question to Claude.
+
+[Open the session replay](../index.html) · [Course video](https://www.youtube.com/watch?v=36b3CsWvcIw)

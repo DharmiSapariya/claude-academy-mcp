@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
-    "mcp[cli]<2",          # v2 renamed FastMCP -> MCPServer
+    "mcp[cli]>=1.12,<2",   # v2 renamed FastMCP -> MCPServer
     "anthropic>=0.40",
     "python-dotenv>=1.0",
 ]
