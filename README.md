@@ -1,91 +1,148 @@
+<img src="assets/badge-small.png" align="right" width="160" alt="Claude Academy badge: Introduction to Model Context Protocol, Dharmi Sapariya">
+
 # MCP Field Notes
 
-Notes, a working MCP server/client, and some experiments from Claude Academy's *Introduction to Model Context Protocol*. I passed it on Dec 8, 2026 and then kept going, because watching a course isn't the same as knowing how the thing behaves.
+I finished Claude Academy's *Introduction to Model Context Protocol* on December 8, 2026 ([badge](https://academy.claude.com/verify/9f30af417c71a4dcd4aff5f9f1cefd39)). The course gets you to a working chatbot, and I came out of it able to follow along but not able to say what actually goes over the wire or what happens when something breaks. So I kept the course project, wrote up each lesson, and spent a few evenings poking at it until I could answer those questions.
 
-<p align="center"><img src="assets/badge.png" width="420" alt="Claude Academy badge: Introduction to Model Context Protocol"></p>
+This repo is that: the notes, a small document server and client, and the experiments I ran to see how MCP really behaves.
 
-## The question this repo answers
+## The project
 
-If a tool edits a document, will a resource read of the same document see the change? Yes: both handlers share one dictionary in the running server. But I didn't want to take that on faith, so there are three ways to watch it happen:
+An MCP server holds six fake documents in a Python dict. A client connects to it. A chat program sits on top of the client and lets Claude read and edit the documents.
 
-| How | Command |
-|---|---|
-| In the browser, predict then reveal. 7 recorded exchanges, works offline. | open `index.html` |
-| In the terminal, same exchanges against a live server, then free play. | `python -m doc_mcp.lab` |
-| With no SDK at all, hand-written JSON-RPC down a pipe. | `python examples/wire_trace.py` |
-
-```
-$ python examples/wire_trace.py
-client -> {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "read_doc_contents", "arguments": {"doc_id": "nope.md"}}}
-server -> {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": "Error executing tool ... not found"}], "isError": true}}
+```mermaid
+flowchart LR
+    you([you]) -->|"what's in @plan.md?<br/>/format plan.md"| chat[chat.py]
+    chat <-->|messages, tool calls| claude[(Claude API)]
+    chat --> client[client.py<br/>MCPClient]
+    client <-->|"stdio or HTTP"| server[server.py<br/>FastMCP]
+    server --> docs[("docs = {<br/>plan.md, report.pdf,<br/>spec.txt, ...}")]
 ```
 
-## What's in here
+The server offers all three things MCP can offer, and the main thing I took from the course is that they differ by **who decides to use them**:
 
+```mermaid
+flowchart TB
+    subgraph server[DocumentMCP server]
+        T["Tools<br/>read_doc_contents<br/>edit_document"]
+        R["Resources<br/>docs://documents<br/>docs://documents/{doc_id}"]
+        P["Prompts<br/>format"]
+    end
+    M([the model]) -. decides .-> T
+    A([the app]) -. decides .-> R
+    U([the user]) -. decides .-> P
 ```
-You ── text, @plan.md, /format plan.md ──▶ chat.py ──▶ Claude API
-                                             │  ▲ tool_use
-                                         client.py (MCPClient)
-                                             │  stdio  or  HTTP
-                                         server.py (FastMCP)
-                          tools · resources · prompts ──▶ in-memory dict
-```
 
-- **Server** (`src/doc_mcp/server.py`): 2 tools, 2 resources (a direct one and a templated one), 1 prompt. Runs on stdio by default or `--http` for streamable HTTP.
-- **Client** (`client.py`): one wrapper, either transport. Parses resources by MIME type.
-- **Chat** (`chat.py`): the agent loop. `@doc` mentions become resources, `/format doc` becomes a prompt, and Claude's tool calls go through the client.
-- **Notes** (`notes/`): the nine lessons in my own words, each with a "at the workbench" experiment.
-- **Tests** (`tests/`): 19, no API key needed.
-
-## Beyond the course
-
-The course stops at "it works". These are the things I added to find out how it actually works.
-
-- **Raw JSON-RPC trace.** Shows the `initialize` handshake the SDK hides, and that `initialized` is a notification with no reply.
-- **HTTP transport.** The course says MCP is transport agnostic. `tests/test_http_transport.py` runs the same client against the same server over HTTP to check that claim.
-- **Agent loop tested without Claude.** `tests/test_agent_loop.py` scripts a fake Claude to verify tool results go back with the right `tool_use_id`, and that errors are flagged `is_error`.
-- **Fixed a bug in the course server.** `edit_document` reported success when `old_str` didn't match anything. Claude would then tell the user it had made an edit that never happened. It now raises.
-- **Tool annotations.** The reader is marked `readOnlyHint`, the editor `destructiveHint`.
-
-## Things that surprised me
-
-1. **A failed tool is not a protocol error.** Reading `nope.md` returns a normal response with `result.isError: true`. A top-level `error` key means the protocol itself failed. Client code has to check both.
-2. **Unknown method gives `-32602`.** The spec says `-32601` (method not found). The Python SDK 1.30 answers with "Invalid request parameters". Check `wire_trace.py` step 8 yourself.
-3. **State lives in the server process.** Edits last until the server restarts. Each stdio client spawns its own server, so two clients never share edits.
-4. **Fixtures vs anyio.** Opening the client in an async pytest fixture raised a cancel-scope error, because the stdio transport must enter and exit in the same task. `tests/helpers.py` uses a decorator instead.
-5. **SDK v2 renames `FastMCP`.** Hence `mcp[cli]>=1.12,<2`.
+In the chat program that works out like this: Claude chooses to call `edit_document` on its own. When I type `@plan.md`, my code (not Claude) fetches the resource and pastes it into the message first. When I type `/format plan.md`, I'm picking a prompt the server author wrote.
 
 ## Run it
 
-Python 3.10+.
+You need Python 3.10 or newer.
 
 ```sh
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-make test      # 19 passing
-make lab       # guided session, no API key
-make demo      # tour of all three primitives
-make http      # server on http://127.0.0.1:8000/mcp
-make inspect   # MCP Inspector (Node 22.19+)
-make chat      # Claude CLI: copy .env.example to .env, add your key
+pytest -q
 ```
 
-Try this in `make lab` free play: use `tools/call` to change *delivery* to *launch*, then prove it with a second `resources/read`.
+No API key is needed for anything except the chat. Here's what the rest looks like:
 
-## Lessons
+```sh
+python examples/demo_no_api_key.py   # tools, resources and prompts in one go
+python -m doc_mcp.lab                # guess the reply, then see the real one
+python examples/wire_trace.py        # the protocol with the SDK removed
+python -m doc_mcp.server --http      # same server over HTTP at :8000/mcp
+npx @modelcontextprotocol/inspector python -m doc_mcp.server   # Node 22.19+
+python -m doc_mcp                    # chat with Claude, needs .env with your key
+```
 
-| # | Lesson | One line |
-|---|---|---|
-| 1 | [Introducing MCP](notes/01-introducing-mcp.md) | Someone else writes the tool schemas |
-| 2 | [MCP clients](notes/02-mcp-clients.md) | Transport-agnostic; List and Call messages |
-| 3 | [Building the server](notes/03-building-the-server.md) | Decorators replace hand-written JSON schema |
-| 4 | [The inspector](notes/04-the-inspector.md) | Test a server without an app |
-| 5 | [Implementing a client](notes/05-implementing-a-client.md) | `list_tools()` and `call_tool()` |
-| 6 | [Defining resources](notes/06-defining-resources.md) | Direct vs templated URIs |
-| 7 | [Accessing resources](notes/07-accessing-resources.md) | MIME type decides parsing |
-| 8 | [Defining prompts](notes/08-defining-prompts.md) | Tested prompts as reusable commands |
-| 9 | [Prompts in the client](notes/09-prompts-in-the-client.md) | Tool = model, resource = app, prompt = user |
+Or open `index.html` for the same guessing game in the browser, offline:
 
-More: [architecture](docs/architecture.md) · [cheat sheet](docs/cheatsheet.md) · [badge](assets/badge.pdf) · [verify it](https://academy.claude.com/verify/9f30af417c71a4dcd4aff5f9f1cefd39) · [MIT license](LICENSE)
+![The browser replay, showing the resource read after the edit](docs/replay.png)
 
-Based on the Claude Academy course project and videos; the notes, experiments and extensions are mine.
+## The experiment I cared about most
+
+Does a resource see a change made by a tool? I read `plan.md`, changed one word with `edit_document`, then asked for the same document through its resource URI. This is from `python -m doc_mcp.lab`:
+
+```
+◆ Change one word
+tools/call {"name": "edit_document", "arguments": {"doc_id": "plan.md",
+            "old_str": "implementation", "new_str": "delivery"}}
+  "text": "The plan outlines the steps for the project's delivery."
+
+◆ Follow the same document
+resources/read {"uri": "docs://documents/plan.md"}
+  "mimeType": "text/plain",
+  "text": "The plan outlines the steps for the project's delivery."
+```
+
+Yes. Both handlers use the same dictionary in the running server, so the resource shows the edit. Restart the server and the original sentence comes back, because nothing is saved to disk.
+
+```mermaid
+sequenceDiagram
+    participant C as client
+    participant S as server (docs dict)
+    C->>S: tools/call edit_document (implementation → delivery)
+    S-->>C: result: "...project's delivery."
+    C->>S: resources/read docs://documents/plan.md
+    S-->>C: contents: "...project's delivery."
+    Note over S: restart the process and it says "implementation" again
+```
+
+## Looking under the SDK
+
+The SDK is easy to use, which is also why I never saw what it sends. `examples/wire_trace.py` starts the server as a subprocess and talks to it with hand-written JSON-RPC lines. Here is the part I found most useful, asking for a document that doesn't exist:
+
+```
+client -> {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+           "params": {"name": "read_doc_contents", "arguments": {"doc_id": "nope.md"}}}
+server -> {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text",
+           "text": "Error executing tool read_doc_contents: Doc with id nope.md not found"}],
+           "isError": true}}
+```
+
+That's a normal `result`, not an `error`. A tool failing and the protocol failing are two separate things. The full script also shows the opening handshake:
+
+```mermaid
+sequenceDiagram
+    participant C as client
+    participant S as server
+    C->>S: initialize (protocol version, my capabilities)
+    S-->>C: result (server's capabilities: tools, resources, prompts)
+    C--)S: notifications/initialized (no id, no reply)
+    C->>S: tools/list
+    S-->>C: both tools with their JSON schemas
+    C->>S: tools/call
+    S-->>C: result
+```
+
+## Things that surprised me
+
+**The course's edit tool lies.** If `old_str` isn't in the document, Python's `replace` quietly does nothing and the tool still returns success. Claude would then tell you it edited the file when it hadn't. I made it raise an error instead, so Claude sees the failure and can try again. There's a test for it.
+
+**Two kinds of failure.** Shown above. If your client only checks for a JSON-RPC `error`, it will treat a failed tool call as a success.
+
+**Unknown methods get `-32602`.** The JSON-RPC spec says that should be `-32601`. With the SDK version I used (mcp 1.30) the server answers "Invalid request parameters". Step 8 of `wire_trace.py` shows it.
+
+**Edits don't carry over between clients.** Each stdio client starts its own server process, so each has its own copy of the dict.
+
+**Async fixtures broke my tests.** The stdio transport uses anyio cancel scopes, which have to be entered and exited in the same task. A pytest fixture with teardown raised `RuntimeError`. `tests/helpers.py` has a small decorator that keeps setup and teardown inside the test itself.
+
+**Pin the SDK.** Version 2 renames `FastMCP` to `MCPServer`, so the course code stops importing. `pyproject.toml` pins `mcp[cli]>=1.12,<2`.
+
+## What I added to the course project
+
+- `wire_trace.py` and `tests/test_wire.py`, which talk to the server without the SDK.
+- `--http` on the server and `url=` on the client, with a test running the same checks over HTTP. The course says MCP doesn't care about transport, and now I've seen it hold.
+- A fake Claude in `tests/test_agent_loop.py`, so the tool-use loop in `chat.py` is tested without an API key. It checks that each tool result goes back with the right `tool_use_id` and that errors are marked `is_error`.
+- The fix for the silent edit, plus tool annotations: the reader is marked read-only and the editor destructive.
+- The browser replay and `lab.py`, which record real server replies so the page isn't made up.
+
+## Notes
+
+The lesson notes are in [`notes/`](notes/), one per lesson, each ending with a small "at the workbench" task you can try against the replay. There's also a [cheat sheet](docs/cheatsheet.md) and a [one-page architecture note](docs/architecture.md).
+
+Tests run with `pytest -q`: 19 of them, all offline. I ran everything on Python 3.13 with mcp 1.30.
+
+The course project and videos belong to Claude Academy. The notes, experiments and extra code are mine. MIT licensed.
